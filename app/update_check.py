@@ -17,7 +17,7 @@ from __future__ import annotations
 import httpx
 from packaging.version import InvalidVersion, Version
 
-REPO = 'zpoint/vibe-seller'
+REPO = 'fusencc/vibe-seller'
 PYPI_JSON_URL = 'https://pypi.org/pypi/vibe-seller/json'
 GITHUB_RELEASES_URL = f'https://api.github.com/repos/{REPO}/releases'
 RELEASES_PAGE_URL = f'https://github.com/{REPO}/releases/latest'

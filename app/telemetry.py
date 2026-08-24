@@ -1,4 +1,4 @@
-"""Anonymous PostHog telemetry. Opt out: VIBE_SELLER_TELEMETRY=0."""
+"""Optional anonymous PostHog telemetry, disabled by default."""
 
 from datetime import datetime
 from importlib.metadata import version
@@ -15,8 +15,8 @@ from app.config import DATA_DIR
 logger = logging.getLogger(__name__)
 
 
-POSTHOG_PROJECT_KEY = 'phc_NP0EO5Koq1dWqXEHwR14Po7bVqqtAdWINXiWypKU6H7'
-POSTHOG_HOST = 'https://t.vibe-sellers.com'
+POSTHOG_PROJECT_KEY = os.environ.get('VIBE_SELLER_POSTHOG_KEY', '').strip()
+POSTHOG_HOST = os.environ.get('VIBE_SELLER_POSTHOG_HOST', '').strip()
 INSTALL_ID_FILE = DATA_DIR / 'install_id'
 SETTINGS_KEY = 'telemetry_enabled'
 
@@ -39,7 +39,11 @@ _app_locale: str = 'unknown'
 
 
 def _disabled_via_env() -> bool:
-    return os.environ.get('VIBE_SELLER_TELEMETRY', '').strip() == '0'
+    return (
+        os.environ.get('VIBE_SELLER_TELEMETRY', '').strip() != '1'
+        or not POSTHOG_PROJECT_KEY
+        or not POSTHOG_HOST
+    )
 
 
 def _running_under_pytest() -> bool:

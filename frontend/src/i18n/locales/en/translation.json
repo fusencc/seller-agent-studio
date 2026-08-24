@@ -486,7 +486,7 @@
     "taskRetentionDays": "days",
     "taskRetentionDisabled": "disabled",
     "telemetryTitle": "Anonymous usage telemetry",
-    "telemetryDesc": "Send anonymous install + task counts to help improve the product. No business content (titles, products, screenshots, chat) is ever sent. See docs/telemetry.md.",
+    "telemetryDesc": "Disabled by default. When a self-managed PostHog endpoint is configured, send anonymous install + task counts. No business content is sent. See docs/telemetry.md.",
     "defaultScheduleTimezone": "Default Schedule Timezone",
     "defaultScheduleTimezoneDesc": "Used when creating new schedules without an explicit timezone",
     "connected": "Connected",

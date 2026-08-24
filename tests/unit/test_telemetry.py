@@ -17,6 +17,18 @@ from app import telemetry
 pytestmark = pytest.mark.unit
 
 
+def test_telemetry_is_disabled_without_explicit_opt_in(monkeypatch):
+    monkeypatch.delenv('VIBE_SELLER_TELEMETRY', raising=False)
+    assert telemetry._disabled_via_env() is True
+
+
+def test_telemetry_requires_collector_configuration(monkeypatch):
+    monkeypatch.setenv('VIBE_SELLER_TELEMETRY', '1')
+    monkeypatch.setattr(telemetry, 'POSTHOG_PROJECT_KEY', '')
+    monkeypatch.setattr(telemetry, 'POSTHOG_HOST', '')
+    assert telemetry._disabled_via_env() is True
+
+
 def _capture_props(monkeypatch, event: str, properties: dict | None) -> dict:
     """Drive telemetry.send() with a mocked client and return the
     properties dict handed to client.capture()."""

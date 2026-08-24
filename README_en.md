@@ -105,12 +105,12 @@ scratch.
 <details open>
 <summary><b>🪟 Windows — native installer (recommended)</b></summary>
 
-No WSL, no Python setup. Download **`VibeSeller-Setup.exe`** from the [latest release](https://github.com/zpoint/vibe-seller/releases/latest) and run it.
+No WSL, no Python setup. Download **`VibeSeller-Setup.exe`** from the [latest release](https://github.com/fusencc/vibe-seller/releases/latest) and run it.
 
 Or, in **PowerShell**:
 
 ```powershell
-irm https://raw.githubusercontent.com/zpoint/vibe-seller/main/installer/windows/install.ps1 | iex
+irm https://raw.githubusercontent.com/fusencc/vibe-seller/main/installer/windows/install.ps1 | iex
 ```
 
 </details>
@@ -119,7 +119,7 @@ irm https://raw.githubusercontent.com/zpoint/vibe-seller/main/installer/windows/
 <summary><b>🍎 macOS / 🐧 Linux</b></summary>
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/zpoint/vibe-seller/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
 vibe-seller start
 ```
 
@@ -136,7 +136,7 @@ Prefer the native installer above. The WSL2 path runs the server inside Ubuntu/W
 
 ```bash
 # inside WSL2 Ubuntu
-curl -sSL https://raw.githubusercontent.com/zpoint/vibe-seller/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
 vibe-seller start
 ```
 
@@ -146,7 +146,7 @@ vibe-seller start
 <summary>From source (for contributors)</summary>
 
 ```bash
-git clone https://github.com/zpoint/vibe-seller
+git clone https://github.com/fusencc/vibe-seller
 cd vibe-seller
 ./install.sh --dev   # system deps + venv + frontend build + Playwright
 ./start.sh           # serves :7777
@@ -155,7 +155,7 @@ cd vibe-seller
 </details>
 
 > If install fails, paste the repo URL
-> <https://github.com/zpoint/vibe-seller> into any coding agent
+> <https://github.com/fusencc/vibe-seller> into any coding agent
 > (Claude Code, Codex, opencode, Cursor) and tell it "read the
 > README and install this." The README is written so any agent can
 > follow it; most environment issues take one or two commands to fix.
@@ -169,7 +169,7 @@ For anyone who just ran the [native installer](#install).
 
 ### 1. Install
 
-Run [`VibeSeller-Setup.exe`](https://github.com/zpoint/vibe-seller/releases/latest)
+Run [`VibeSeller-Setup.exe`](https://github.com/fusencc/vibe-seller/releases/latest)
 (or the PowerShell one-liner from [Install](#install)). It starts
 the server for you — check **Open Vibe Seller now** at the end of
 the wizard, or open <http://localhost:7777> yourself.
@@ -237,7 +237,7 @@ A black window appears with a blinking cursor.
 Copy this **entire line**, paste into the terminal, hit return:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/zpoint/vibe-seller/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
 ```
 
 Takes a few minutes (downloads the Python toolchain, installs
@@ -245,7 +245,7 @@ Vibe Seller, fetches Chromium). When the output ends with
 `Vibe Seller installed!` you're set.
 
 Stuck or hitting an error? Drop the repo URL
-<https://github.com/zpoint/vibe-seller> into any coding agent
+<https://github.com/fusencc/vibe-seller> into any coding agent
 (Claude Code, Codex, opencode, Cursor) and say "read the README and
 install this." The agent will work through it for you.
 
@@ -366,7 +366,7 @@ A black window appears with a blinking cursor.
 Copy this **entire line**, paste into the terminal, hit return:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/zpoint/vibe-seller/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
 ```
 
 Takes a few minutes (downloads the Python toolchain, installs
@@ -374,7 +374,7 @@ Vibe Seller, fetches Chromium). When the output ends with
 `Vibe Seller installed!` you're set.
 
 Stuck or hitting an error? Drop the repo URL
-<https://github.com/zpoint/vibe-seller> into any coding agent
+<https://github.com/fusencc/vibe-seller> into any coding agent
 (Claude Code, Codex, opencode, Cursor) and say "read the README and
 install this." The agent will work through it for you.
 
@@ -692,8 +692,6 @@ The BOSS (admin) account hasn't enabled WebDriver login for your
 sub-account yet. Follow [Ziniao's official guide](https://open.ziniao.com/docSupport?docId=99#%E7%AC%AC%E4%B8%80%E6%AD%A5%EF%BC%9A%E7%99%BB%E5%BD%95%E5%BC%80%E6%94%BE%E5%B9%B3%E5%8F%B0%E6%8E%A7%E5%88%B6%E5%8F%B00)
 and tick the WebDriver-login option in the Open Platform console:
 
-<img width="1857" height="903" alt="Ziniao Open Platform — enable WebDriver login" src="https://github.com/user-attachments/assets/c6066eff-f877-470e-a061-6abd73b6d2f8" />
-
 The admin (BOSS) account has to do this once. After it's saved,
 your sub-account can log in via WebDriver and Vibe Seller will
 bind the store on the next refresh.
@@ -771,7 +769,3 @@ written for AI agents and reads cleanly as a contributor guide.
 ## License
 
 [Apache License 2.0](LICENSE).
-
-## Contact
-
-Questions or issues? Email the author at <zp0int@qq.com>.

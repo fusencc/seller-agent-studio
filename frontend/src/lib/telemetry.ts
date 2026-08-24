@@ -1,7 +1,7 @@
 import posthog from 'posthog-js'
 
-const POSTHOG_PROJECT_KEY = 'phc_NP0EO5Koq1dWqXEHwR14Po7bVqqtAdWINXiWypKU6H7'
-const POSTHOG_HOST = 'https://t.vibe-sellers.com'
+const POSTHOG_PROJECT_KEY = import.meta.env.VITE_POSTHOG_PROJECT_KEY || ''
+const POSTHOG_HOST = import.meta.env.VITE_POSTHOG_HOST || ''
 const INSTALL_ID_LS_KEY = 'vibe_seller.install_id'
 
 let _initialized = false
@@ -205,6 +205,7 @@ export function initTelemetry(serverInstallId: string | null): void {
   if (_initialized) return
   _initialized = true
   if (typeof window === 'undefined') return
+  if (!POSTHOG_PROJECT_KEY || !POSTHOG_HOST) return
   try {
     const distinctId = ensureInstallId(serverInstallId)
     posthog.init(POSTHOG_PROJECT_KEY, {

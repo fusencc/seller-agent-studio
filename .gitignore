@@ -22,6 +22,16 @@ server.log
 logs/
 logs_*/
 
+# Local secrets and credentials. Keep documented examples committable.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+
 # Playwright MCP
 .playwright-mcp/
 
@@ -40,6 +50,7 @@ docs/superpowers/
 # IDE
 .vscode/
 .idea/
+.learnings/
 .DS_Store
 .pids_*
 .superpowers/

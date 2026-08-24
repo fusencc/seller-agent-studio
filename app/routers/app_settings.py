@@ -109,7 +109,7 @@ async def get_settings(db: AsyncSession = Depends(get_db)):
     if TASK_RETENTION_KEY not in settings:
         settings[TASK_RETENTION_KEY] = str(DEFAULT_TASK_RETENTION_DAYS)
     if 'telemetry_enabled' not in settings:
-        settings['telemetry_enabled'] = 'true'
+        settings['telemetry_enabled'] = 'false'
     if 'browser_headless' not in settings:
         # Default: visible (false). Flip to 'true' in Settings → General
         # for server/headless environments.

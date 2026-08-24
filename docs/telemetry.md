@@ -1,18 +1,22 @@
 # Telemetry
 
-vibe-seller sends anonymous, aggregate usage events to help maintainers
-understand adoption and reliability. **No business content is sent**:
+Telemetry is disabled by default and the repository contains no built-in
+collector credentials or endpoint. A maintainer can explicitly configure a
+self-managed PostHog project to receive anonymous, aggregate usage events.
+**No business content is sent**:
 no task titles, store/product names, error message text, screenshots,
 chat content, AI profile names, email addresses, or credentials.
 Identification is by an anonymous UUID
 (`~/.vibe-seller/data/install_id`), never by user or email.
 
-## Opt out
+## Opt in
 
-Pick whichever fits:
+Configure both the backend and frontend at build/run time, then enable the
+toggle in Settings:
 
-- **Settings UI**: Settings → AI Agent → toggle "Anonymous usage
-  telemetry" off.
-- **Env var**: `VIBE_SELLER_TELEMETRY=0 ./start.sh`.
+- Backend: `VIBE_SELLER_TELEMETRY=1`, `VIBE_SELLER_POSTHOG_KEY`, and
+  `VIBE_SELLER_POSTHOG_HOST`.
+- Frontend build: `VITE_POSTHOG_PROJECT_KEY` and `VITE_POSTHOG_HOST`.
 
-When off, no requests leave the machine.
+Without this explicit configuration, telemetry remains inactive and no
+telemetry requests leave the machine.

@@ -21,7 +21,7 @@ export function GeneralPanel({ currentUser, setCurrentUser }: GeneralPanelProps)
       Intl.DateTimeFormat().resolvedOptions().timeZone) ||
     'UTC'
   const [defaultTimezone, setDefaultTimezone] = useState<string>(browserZone)
-  const [telemetryEnabled, setTelemetryEnabled] = useState<boolean>(true)
+  const [telemetryEnabled, setTelemetryEnabled] = useState<boolean>(false)
   const [browserHeadless, setBrowserHeadless] = useState<boolean>(false)
   const [skillsAutoSync, setSkillsAutoSync] = useState<boolean>(true)
 

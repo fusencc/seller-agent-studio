@@ -510,6 +510,22 @@ class CredentialVault:
 
 ---
 
+## Privacy Defaults
+
+- **Threat model**: prevent a public fork from publishing local secrets or
+  silently sending install and usage metadata to the previous maintainer.
+- **Decision**: local secret file types are ignored and private keys are
+  rejected by pre-commit. Telemetry has no built-in collector credentials,
+  is disabled by default, and requires explicit backend and frontend
+  configuration plus a user-controlled toggle.
+- **Trust boundary**: store data, screenshots, task content, credentials, and
+  logs remain local. Explicitly configured LLM, marketplace, email, and other
+  integration calls still cross the machine boundary as part of their stated
+  features.
+- **Known risk**: Git commit metadata from the public upstream remains in the
+  preserved history. New commits use the fork maintainer's GitHub noreply
+  address; runtime secrets must still be supplied outside Git.
+
 ## Concurrency Model
 
 ### Key Insight: Multiple Stores Can Run in Parallel

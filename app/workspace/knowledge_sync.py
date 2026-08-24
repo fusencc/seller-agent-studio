@@ -153,7 +153,7 @@ class KnowledgeSyncManager:
         """Fetch latest commit hash for app/knowledge/ on main."""
         # GitHub API: get latest commit for a path
         api_url = (
-            'https://api.github.com/repos/zpoint/vibe-seller'
+            'https://api.github.com/repos/fusencc/vibe-seller'
             '/commits?path=app/knowledge&per_page=1&sha=main'
         )
         try:

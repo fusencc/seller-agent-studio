@@ -37,11 +37,11 @@ name: Release
 # Prerequisites (one-time, per index):
 #
 #   PyPI (https://pypi.org/manage/account/publishing/)
-#     project: vibe-seller    owner: zpoint    repo: vibe-seller
+#     project: vibe-seller    owner: fusencc    repo: vibe-seller
 #     workflow: release.yml   environment: pypi
 #
 #   TestPyPI (https://test.pypi.org/manage/account/publishing/)
-#     project: vibe-seller    owner: zpoint    repo: vibe-seller
+#     project: vibe-seller    owner: fusencc    repo: vibe-seller
 #     workflow: release.yml   environment: test-pypi
 #
 #   GitHub environments `pypi` and `test-pypi` must exist on the repo.

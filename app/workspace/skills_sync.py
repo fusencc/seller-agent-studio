@@ -417,7 +417,7 @@ class SkillsSyncManager:
     ) -> str | None:
         """Fetch latest commit hash for this line's skill tree on main."""
         api_url = (
-            'https://api.github.com/repos/zpoint/vibe-seller'
+            'https://api.github.com/repos/fusencc/vibe-seller'
             f'/commits?path=app/{SKILLS_SUBDIR}&per_page=1&sha=main'
         )
         try:
