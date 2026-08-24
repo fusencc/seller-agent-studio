@@ -142,7 +142,7 @@ BH_TMP_DIR.mkdir(parents=True, exist_ok=True)
 # Knowledge sync
 KNOWLEDGE_REPO_URL = (
     Options.KNOWLEDGE_REPO_URL.get()
-    or 'https://raw.githubusercontent.com/fusencc/vibe-seller/main/app/knowledge'
+    or 'https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/app/knowledge'
 )
 
 # Skills sync
@@ -162,6 +162,6 @@ KNOWLEDGE_REPO_URL = (
 SKILLS_SUBDIR = 'skills_v2'
 SKILLS_REPO_URL = (
     Options.SKILLS_REPO_URL.get()
-    or 'https://raw.githubusercontent.com/fusencc/vibe-seller/main/app/'
+    or 'https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/app/'
     + SKILLS_SUBDIR
 )

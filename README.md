@@ -74,12 +74,12 @@ flowchart LR
 <details open>
 <summary><b>🪟 Windows —— 原生安装包（推荐）</b></summary>
 
-无需 WSL，无需配置 Python。从 [最新 release](https://github.com/fusencc/vibe-seller/releases/latest) 下载 **`VibeSeller-Setup.exe`** 双击运行。
+无需 WSL，无需配置 Python。从 [最新 release](https://github.com/fusencc/seller-agent-studio/releases/latest) 下载 **`VibeSeller-Setup.exe`** 双击运行。
 
 或在 **PowerShell** 里：
 
 ```powershell
-irm https://raw.githubusercontent.com/fusencc/vibe-seller/main/installer/windows/install.ps1 | iex
+irm https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/installer/windows/install.ps1 | iex
 ```
 
 </details>
@@ -88,7 +88,7 @@ irm https://raw.githubusercontent.com/fusencc/vibe-seller/main/installer/windows
 <summary><b>🍎 macOS / 🐧 Linux</b></summary>
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/install.sh | bash
 vibe-seller start
 ```
 
@@ -105,7 +105,7 @@ vibe-seller start
 
 ```bash
 # 在 WSL2 Ubuntu 里
-curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/install.sh | bash
 vibe-seller start
 ```
 
@@ -115,7 +115,7 @@ vibe-seller start
 <summary>从源码 clone（贡献/二次开发用）</summary>
 
 ```bash
-git clone https://github.com/fusencc/vibe-seller
+git clone https://github.com/fusencc/seller-agent-studio
 cd vibe-seller
 ./install.sh --dev   # 装系统依赖 + venv + 编前端 + Playwright
 ./start.sh           # :7777 起服务
@@ -123,7 +123,7 @@ cd vibe-seller
 
 </details>
 
-> `install.sh` 报错？把 GitHub 项目链接 <https://github.com/fusencc/vibe-seller> 丢给任意 Coding Agent（Claude Code / Codex / opencode / Cursor 都行），让它「读一下 README 帮我装」——它会自己看完文档、跑命令、绝大多数环境问题一两条就能修好。
+> `install.sh` 报错？把 GitHub 项目链接 <https://github.com/fusencc/seller-agent-studio> 丢给任意 Coding Agent（Claude Code / Codex / opencode / Cursor 都行），让它「读一下 README 帮我装」——它会自己看完文档、跑命令、绝大多数环境问题一两条就能修好。
 
 ## 首次配置
 
@@ -134,7 +134,7 @@ cd vibe-seller
 
 ### 1. 装上
 
-跑 [`VibeSeller-Setup.exe`](https://github.com/fusencc/vibe-seller/releases/latest)（或上面 PowerShell 那行一键命令）。装完会自动起服务——安装向导最后勾选**「现在打开 Vibe Seller」**，或者自己打开 <http://localhost:7777>。
+跑 [`VibeSeller-Setup.exe`](https://github.com/fusencc/seller-agent-studio/releases/latest)（或上面 PowerShell 那行一键命令）。装完会自动起服务——安装向导最后勾选**「现在打开 Vibe Seller」**，或者自己打开 <http://localhost:7777>。
 
 ### 2. 填 LLM Key
 
@@ -184,12 +184,12 @@ Mac 按 ⌘ + 空格，输入「终端」，回车。Linux 打开你平时用的
 把下面整行**原样**复制，粘进终端，回车：
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/install.sh | bash
 ```
 
 会自动跑几分钟（下载 Python 工具链、装 Vibe Seller、拉 Chromium）。看到最后写 `Vibe Seller installed!` 就成了。
 
-中途卡住或者报错？把 GitHub 项目链接 <https://github.com/fusencc/vibe-seller> 丢给任意一个 Coding Agent（Claude Code、Codex、opencode、Cursor 都行），告诉它「读 README 装一下这个」，它会自己跑命令帮你修。
+中途卡住或者报错？把 GitHub 项目链接 <https://github.com/fusencc/seller-agent-studio> 丢给任意一个 Coding Agent（Claude Code、Codex、opencode、Cursor 都行），告诉它「读 README 装一下这个」，它会自己跑命令帮你修。
 
 ### 3. 启动
 
@@ -275,12 +275,12 @@ Agent 自己规划步骤、操作浏览器、最后给你一份结果报告。�
 把下面整行**原样**复制，粘进终端，回车：
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/install.sh | bash
 ```
 
 会自动跑几分钟（下载 Python 工具链、装 Vibe Seller、拉 Chromium）。看到最后写 `Vibe Seller installed!` 就成了。
 
-中途卡住或者报错？把 GitHub 项目链接 <https://github.com/fusencc/vibe-seller> 丢给任意一个 Coding Agent（Claude Code、Codex、opencode、Cursor 都行），告诉它「读 README 装一下这个」，它会自己跑命令帮你修。
+中途卡住或者报错？把 GitHub 项目链接 <https://github.com/fusencc/seller-agent-studio> 丢给任意一个 Coding Agent（Claude Code、Codex、opencode、Cursor 都行），告诉它「读 README 装一下这个」，它会自己跑命令帮你修。
 
 ### 3. 启动
 

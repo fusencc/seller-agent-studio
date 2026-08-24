@@ -337,8 +337,8 @@ ExecStart=/bin/bash /home/vibe/start-server.sh
 Restart=on-failure
 RestartSec=10
 TimeoutStartSec=180
-StandardOutput=append:/home/fusencc/vibe-seller.log
-StandardError=append:/home/fusencc/vibe-seller.log
+StandardOutput=append:/home/fusencc/seller-agent-studio.log
+StandardError=append:/home/fusencc/seller-agent-studio.log
 
 [Install]
 WantedBy=multi-user.target

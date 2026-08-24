@@ -78,7 +78,7 @@ Every installed client, before each task, runs
 1. Polls GitHub for the latest commit touching a **hardcoded path**:
    `…/commits?path=app/skills&sha=main` (`skills_sync.py:395`).
 2. Downloads `MANIFEST.txt` + listed files from a **hardcoded base URL**:
-   `https://raw.githubusercontent.com/fusencc/vibe-seller/main/app/skills`
+   `https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/app/skills`
    (`config.py:127`).
 
 Both `app/skills` references are **baked into the released binary** — we

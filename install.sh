@@ -10,7 +10,7 @@ set -euo pipefail
 #      Playwright Chromium binary. The wheel ships the built frontend
 #      so you get a working web UI with no clone.
 #
-#        curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
+#        curl -sSL https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/install.sh | bash
 #
 #   2. --dev (contributors) — clones the repo, installs system deps,
 #      creates the venv, runs `uv pip install -e .`, sets up Playwright,
@@ -18,7 +18,7 @@ set -euo pipefail
 #      repo is cloned to $VIBE_SELLER_HOME (default ~/vibe-seller) and
 #      this script is re-executed from inside the clone.
 #
-#        curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash -s -- --dev
+#        curl -sSL https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/install.sh | bash -s -- --dev
 #
 # Other flags:
 #   --check-only      Check dev-mode dependencies without installing.
@@ -68,7 +68,7 @@ _is_vibe_seller_checkout() {
 
 if [ "$DEV" = true ] && ! _is_vibe_seller_checkout "$SCRIPT_DIR"; then
     INSTALL_DIR="${VIBE_SELLER_HOME:-$HOME/vibe-seller}"
-    REPO_URL="${VIBE_SELLER_REPO:-https://github.com/fusencc/vibe-seller}"
+    REPO_URL="${VIBE_SELLER_REPO:-https://github.com/fusencc/seller-agent-studio}"
 
     printf "==> Vibe Seller dev bootstrap (target: %s)\n" "$INSTALL_DIR"
 
@@ -318,7 +318,7 @@ Vibe Seller Installer
 
 Default (end-user) mode:
   ./install.sh
-  curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash
+  curl -sSL https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/install.sh | bash
 
   Installs uv (if missing), runs `uv tool install vibe-seller`, then
   fetches Playwright Chromium. After this completes, run:
@@ -330,7 +330,7 @@ Default (end-user) mode:
 
 Dev mode (--dev):
   ./install.sh --dev
-  curl -sSL https://raw.githubusercontent.com/fusencc/vibe-seller/main/install.sh | bash -s -- --dev
+  curl -sSL https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/install.sh | bash -s -- --dev
 
   Installs system dependencies (curl, git, uv, node, pnpm, sqlite3,
   lsof, claude CLI), clones the repo if needed, creates ./.venv,

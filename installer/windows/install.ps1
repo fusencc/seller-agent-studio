@@ -3,14 +3,14 @@
 # Downloads the latest VibeSeller-Setup.exe from GitHub Releases and
 # runs it. One-liner (PowerShell):
 #
-#   irm https://raw.githubusercontent.com/fusencc/vibe-seller/main/installer/windows/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/fusencc/seller-agent-studio/main/installer/windows/install.ps1 | iex
 #
 # The downloaded installer is a per-user install that bundles its own
 # Python, git + bash, and the claude CLI, and adds a system-tray
 # launcher. No admin, no WSL.
 
 $ErrorActionPreference = 'Stop'
-$repo = 'fusencc/vibe-seller'
+$repo = 'fusencc/seller-agent-studio'
 
 Write-Host 'Finding the latest Vibe Seller release...'
 $rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"

@@ -36,7 +36,7 @@ from app.version import get_version
 
 logger = logging.getLogger(__name__)
 
-REPO = 'fusencc/vibe-seller'
+REPO = 'fusencc/seller-agent-studio'
 ASSET_NAME = 'VibeSeller-Setup.exe'
 MANUAL_URL = f'https://github.com/{REPO}/releases/latest'
 # Human-facing "what's new" page listing every release (GitHub renders

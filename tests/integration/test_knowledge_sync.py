@@ -186,7 +186,7 @@ async def test_remote_fetch_current_branch(
     """
     branch = _get_current_branch()
     branch_url = (
-        f'https://raw.githubusercontent.com/fusencc/vibe-seller'
+        f'https://raw.githubusercontent.com/fusencc/seller-agent-studio'
         f'/{branch}/app/knowledge'
     )
     monkeypatch.setattr(
