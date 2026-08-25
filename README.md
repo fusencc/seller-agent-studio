@@ -57,7 +57,7 @@ flowchart LR
 - **开箱即用，无需引导**——亚马逊（全站点）、Noon 等平台内置 Skill，覆盖卖家真正要干的活：报表 / 对账单导出、Listing 上架与更新、广告调优。创建任务后，系统自动打开浏览器（紫鸟或普通 Chrome），Agent 直接上手操作——通常一次就成，不用一步步引导。
 - **原生紫鸟支持**——通过 CDP 直接控制紫鸟，不是裸 Chrome 跑 Playwright，也不是 UI 坐标点击，所以风控风险低、稳定。
 - **不挑浏览器**——除了紫鸟，普通 Chrome 也是一等公民，按店铺各自挑选。
-- **支持大部分模型**——底层走 Claude Code CLI，凡是兼容 Anthropic 协议的供应商都能接：Claude、DeepSeek、Kimi、MiniMax、智谱 GLM、通义千问。设置里切一下就行，不用改代码。Key 是你自己充的。
+- **支持大部分模型**——底层走 Claude Code CLI；Claude、DeepSeek、MiniMax、智谱 GLM、通义千问等 Anthropic 兼容供应商直接接入，Kimi 则通过内置本地适配器直连开放平台 OpenAI API。设置里切一下就行，Key 是你自己充的。
 - **没有 SaaS 绑定**——代码在你机器上，数据在你硬盘里，不用注册账号。
 - **可审计**——每一步操作、每条 Prompt、每张截图都有日志，可回放，出问题能溯源。
 - **天然多店隔离**——每个店铺各有自己的平台、数据、SOP、积累下来的经验。店铺 A 跑 Amazon US，店铺 B 跑 Noon EG，店铺 C 跑 Shopify 独立站——三个并行跑，互不串通。
@@ -217,15 +217,9 @@ http://localhost:7777
 
 > 这台机器上的 Claude Code 已经登过 Anthropic 订阅？Vibe Seller 会直接复用那个会话，跳过这一步。
 
-> **装了 cc-switch 之类的 Claude 账号切换工具？这里请选默认。**
+> **装了 cc-switch 之类的 Claude 账号切换工具？可以同时使用。**
 >
-> 这类工具直接改你的全局配置文件 `~/.claude/settings.json` 来切换 AI 供应商，跟本项目自己的 AI 选择器会冲突。直接选默认就行，AI 切换交给 cc-switch 管。
->
-> 想反过来让本项目管的话：退出 cc-switch，然后在终端里**原样复制粘贴**下面这一行回车——它会改你的 Claude Code 全局配置（`~/.claude/settings.json`），清掉 cc-switch 写进去的 `ANTHROPIC_*` 环境变量：
->
-> ```bash
-> python3 -c "import json,pathlib;p=pathlib.Path.home()/'.claude'/'settings.json';d=json.loads(p.read_text());env=d.get('env') or {};[env.pop(k,None) for k in list(env) if k.startswith('ANTHROPIC_')];d['env']=env;p.write_text(json.dumps(d,indent=2))"
-> ```
+> 默认 Claude 配置会继续读取 `~/.claude/settings.json`，因此保留 cc-switch 当前路由。你在 Vibe Seller 中创建的 Kimi、DeepSeek 等配置会为每个 Agent 进程排除用户级设置，只使用该任务所选配置的 API 地址、模型和 Key；无需退出 cc-switch，也无需修改全局配置。
 
 <img width="3783" height="1554" alt="llm_1" src="docs/images/llm_1.png" />
 
@@ -308,15 +302,9 @@ http://localhost:7777
 
 > 这台机器上的 Claude Code 已经登过 Anthropic 订阅？Vibe Seller 会直接复用那个会话，跳过这一步。
 
-> **装了 cc-switch 之类的 Claude 账号切换工具？这里请选默认。**
+> **装了 cc-switch 之类的 Claude 账号切换工具？可以同时使用。**
 >
-> 这类工具直接改你的全局配置文件 `~/.claude/settings.json` 来切换 AI 供应商，跟本项目自己的 AI 选择器会冲突。直接选默认就行，AI 切换交给 cc-switch 管。
->
-> 想反过来让本项目管的话：退出 cc-switch，然后在终端里**原样复制粘贴**下面这一行回车——它会改你的 Claude Code 全局配置（`~/.claude/settings.json`），清掉 cc-switch 写进去的 `ANTHROPIC_*` 环境变量：
->
-> ```bash
-> python3 -c "import json,pathlib;p=pathlib.Path.home()/'.claude'/'settings.json';d=json.loads(p.read_text());env=d.get('env') or {};[env.pop(k,None) for k in list(env) if k.startswith('ANTHROPIC_')];d['env']=env;p.write_text(json.dumps(d,indent=2))"
-> ```
+> 默认 Claude 配置会继续读取 `~/.claude/settings.json`，因此保留 cc-switch 当前路由。你在 Vibe Seller 中创建的 Kimi、DeepSeek 等配置会为每个 Agent 进程排除用户级设置，只使用该任务所选配置的 API 地址、模型和 Key；无需退出 cc-switch，也无需修改全局配置。
 
 <img width="3783" height="1554" alt="llm_1" src="docs/images/llm_1.png" />
 

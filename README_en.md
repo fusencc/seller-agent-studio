@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>AI automation framework for cross-border sellers (supports Amazon, Noon, Mercado Libre, Qianniu and more; Ziniao, Chrome and other browsers). Freely connect any LLM.</b><br/>
-  Runs on macOS, Linux, or Windows (native installer). Local-first — code on your machine, data on your disk. Works with Claude, DeepSeek, GLM, Qwen, Kimi, MiniMax — any Anthropic-compatible provider.
+  Runs on macOS, Linux, or Windows (native installer). Local-first — code on your machine, data on your disk. Works with Claude, DeepSeek, GLM, Qwen, MiniMax, plus Kimi Open Platform through the built-in adapter.
 </p>
 
 <p align="center">
@@ -80,10 +80,10 @@ scratch.
   not UI-coordinate clicks. Lower risk-control risk, more stable.
 - **Multi-browser by design.** Plain Chrome is a first-class backend
   alongside Ziniao — pick per store.
-- **Multi-LLM by design.** Built on top of the Claude Code CLI, so
-  any Anthropic-compatible provider works — Claude, DeepSeek, Kimi,
-  MiniMax, GLM, Qwen. Switch in Settings, no code changes. Your key,
-  your bill.
+- **Multi-LLM by design.** Built on top of the Claude Code CLI. Claude,
+  DeepSeek, MiniMax, GLM, and Qwen use Anthropic-compatible endpoints;
+  Kimi uses the built-in local adapter to call the Open Platform's OpenAI
+  API. Switch in Settings, no code changes. Your key, your bill.
 - **No SaaS lock-in.** Code on your machine, data on your disk, no
   account required.
 - **Auditable.** Every step, every prompt, every screenshot is logged

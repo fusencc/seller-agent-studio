@@ -72,15 +72,15 @@ async def test_trailing_slash_base_url_joins_cleanly():
         return httpx.Response(200, json={'type': 'message', 'content': []})
 
     env = {
-        'ANTHROPIC_BASE_URL': 'https://api.kimi.com/coding/',
+        'ANTHROPIC_BASE_URL': 'https://example.com/anthropic/',
         'ANTHROPIC_AUTH_TOKEN': 'k',
-        'ANTHROPIC_MODEL': 'k3[1m]',
+        'ANTHROPIC_MODEL': 'model-a',
     }
     async with _client(handler) as c:
         result = await validate_profile_env(env, client=c)
 
     assert result.ok
-    assert captured['url'] == 'https://api.kimi.com/coding/v1/messages'
+    assert captured['url'] == 'https://example.com/anthropic/v1/messages'
 
 
 async def test_api_key_env_uses_x_api_key_header():

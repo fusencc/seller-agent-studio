@@ -5,6 +5,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 
 from sqlalchemy import func, select
@@ -44,8 +45,13 @@ def resolve_claude_binary() -> str:
     """
     local = VIBE_SELLER_DIR / 'node_modules' / '.bin' / 'claude'
     if local.is_file() and os.access(local, os.X_OK):
-        return str(local)
-    return 'claude'
+        try:
+            header = local.read_bytes()[:256]
+        except OSError:
+            header = b''
+        if b'claude native binary not installed' not in header:
+            return str(local)
+    return shutil.which('claude') or 'claude'
 
 
 # A `browser-use` that always ERRORS — sits on the agent PATH just below

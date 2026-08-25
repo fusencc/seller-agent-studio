@@ -51,6 +51,21 @@ const DEEPSEEK_PRESET = {
   ],
 }
 
+const KIMI_OPEN_PRESET = {
+  name: 'Kimi Open Platform',
+  description: 'Kimi K3 via Kimi Open Platform',
+  load_global_mcp: false,
+  env: {
+    ANTHROPIC_BASE_URL: 'http://127.0.0.1:7777/api/kimi-openai',
+    ANTHROPIC_API_KEY: '',
+    ANTHROPIC_MODEL: 'kimi-k3',
+    ANTHROPIC_DEFAULT_OPUS_MODEL: 'kimi-k3',
+  },
+  models: [
+    { id: 'kimi-k3', label: 'Kimi K3', context: '1M', vision: true },
+  ],
+}
+
 // A vision-capable fixture (Qwen — live-verified as vision) used to
 // assert the Vision / context badges render. Not MiniMax: MiniMax is
 // text-only, and the fixtures shouldn't imply otherwise.
@@ -259,6 +274,28 @@ describe('ProfileModal', () => {
     // Auto-named "Provider - <default model label>".
     expect((screen.getByPlaceholderText('e.g., MiniMax') as HTMLInputElement).value)
       .toBe('Qwen - Plus (vision)')
+  })
+
+  it('uses ANTHROPIC_API_KEY for the Kimi Open Platform adapter', async () => {
+    mockPresets({ kimi: KIMI_OPEN_PRESET })
+    ;(api.post as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: true })
+    const { onSave } = renderModal()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Kimi Open Platform' })
+    )
+    fireEvent.change(
+      screen.getByPlaceholderText('Paste your provider API key'),
+      { target: { value: 'sk-moonshot' } }
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    const env = onSave.mock.calls[0][0].env
+    expect(env.ANTHROPIC_API_KEY).toBe('sk-moonshot')
+    expect(env.ANTHROPIC_AUTH_TOKEN).toBeUndefined()
+    expect(env.ANTHROPIC_MODEL).toBe('kimi-k3')
+    expect(env.ANTHROPIC_BASE_URL).toContain('/api/kimi-openai')
   })
 
   it('shows a text-only badge and syncs model + name when a cheaper chip is picked', async () => {

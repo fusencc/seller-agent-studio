@@ -47,7 +47,7 @@ class TestProfileCrud:
             },
         )
         assert r.status_code == 200
-        assert r.json()['env']['ANTHROPIC_MODEL'] == 'k3[1m]'
+        assert r.json()['env']['ANTHROPIC_MODEL'] == 'kimi-k3'
 
     async def test_update_profile_env_vars(self, admin_client):
         # Create
@@ -154,8 +154,8 @@ class TestProfileCrud:
           because the earlier live probe conflicted with the doc; the
           UI badge follows the doc so the agent doesn't degrade on
           browser screenshots.
-        - Kimi + GLM have no account key to probe, so vision is OMITTED
-          (None) rather than guessed.
+        - Kimi K3 uses the live-verified Open Platform route; GLM remains
+          documented text-only because vision is a separate model line.
         """
         r = await admin_client.get('/api/profiles/presets')
         presets = r.json()['presets']
@@ -177,11 +177,10 @@ class TestProfileCrud:
         assert vis('minimax', 'MiniMax-M2.7') is False
         assert vis('minimax', 'MiniMax-M2.5') is False
         assert vis('minimax', 'MiniMax-M2.1') is False
-        # GLM: text-only (confirmed — vision is the separate glm-4.5v /
-        # glm-4v line, not these). Kimi K3: vision per Moonshot's official
-        # vision guide + context7 (doc-verified, no key to live-probe).
+        # GLM: text-only (vision is the separate glm-4.5v / glm-4v line).
+        # Kimi K3 is routed through the Open Platform multimodal API.
         assert vis('glm', 'glm-5.2[1m]') is False
-        assert vis('kimi', 'k3[1m]') is True
+        assert vis('kimi', 'kimi-k3') is True
 
     async def test_presets_match_vendor_docs(self, admin_client):
         """Pin the load-bearing values for the vendor-doc-aligned
@@ -196,6 +195,13 @@ class TestProfileCrud:
         """
         r = await admin_client.get('/api/profiles/presets')
         presets = r.json()['presets']
+
+        kimi = presets['kimi']['env']
+        assert kimi['ANTHROPIC_BASE_URL'].startswith('http://127.0.0.1:')
+        assert kimi['ANTHROPIC_BASE_URL'].endswith('/api/kimi-openai')
+        assert kimi['ANTHROPIC_MODEL'] == 'kimi-k3'
+        assert kimi['ANTHROPIC_API_KEY'] == ''
+        assert 'ANTHROPIC_AUTH_TOKEN' not in kimi
 
         ds = presets['deepseek']['env']
         assert ds['ANTHROPIC_BASE_URL'] == (

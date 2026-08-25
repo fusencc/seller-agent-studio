@@ -57,6 +57,50 @@ The user runs multiple e-commerce stores (Amazon, Noon, etc.) and currently uses
 
 **Long-term goal**: Own agent runtime with unified memory loading, tool registration, multi-provider support.
 
+### Provider Profile Isolation
+
+Claude Code is the current **Agent runtime**, not a fixed Claude-model route.
+DeepSeek, MiniMax, GLM, and Qwen profiles inject their own
+Anthropic-compatible endpoint, model, and credential into each Agent
+subprocess. Kimi Open Platform is OpenAI-compatible only, so its profile
+targets a loopback-only Anthropic facade; the facade translates messages,
+images, tool calls, streaming deltas, and usage before forwarding to
+`https://api.moonshot.cn/v1/chat/completions` with `kimi-k3`.
+
+- **Threat model**: prevent LAN callers from turning the server into an
+  unauthenticated Moonshot relay, and prevent model credentials from reaching
+  logs, command-line arguments, or source control.
+- **Security decision**: the facade accepts only loopback clients and requires
+  Claude Code's API-key header; it forwards the key only as Moonshot's Bearer
+  credential. Saved keys use the existing Fernet profile encryption.
+- **Trust boundary**: prompts, images, and tool schemas intentionally cross
+  the machine boundary only from the local Claude Code process to Kimi Open
+  Platform. DeepSeek and other profiles never route through this facade.
+- **Known risk**: the adapter must track both Anthropic and OpenAI streaming
+  and tool-call schemas as vendors evolve; contract tests pin the supported
+  translation surface.
+
+User tools such as cc-switch may independently write global `ANTHROPIC_*`
+routing into `~/.claude/settings.json`. Profile switching must not edit that
+file and must not let it silently override a selected project profile:
+
+- The `default` Claude profile uses normal Claude Code setting sources, so an
+  existing Anthropic login or cc-switch route keeps working.
+- Every non-default profile launches with
+  `--setting-sources project,local`, excluding only user settings while
+  retaining task-workspace project/local policy.
+- API credentials are Fernet-encrypted in the local `profiles.json` (mode
+  `0600`), decrypted only in server memory, and injected through the subprocess
+  environment; they are never placed in command-line arguments, project
+  files, logs, or Git.
+- Task Agent and workspace-assistant launch paths apply the same rule, so
+  concurrent tasks can select different providers without cross-routing.
+
+This is the MVP decision instead of direct vendor API calls: a direct API
+integration would also need to reimplement the tool loop, MCP, hooks, plan
+approval, permissions, streaming, and session resume. That remains part of the
+long-term Own Agent Runtime rather than a partial provider shortcut.
+
 **Why not stay with CLI wrapper forever?**
 - CLI tools load their own memory/context — we can't fully control what the agent knows
 - Each CLI has different protocols and capabilities — normalization is fragile

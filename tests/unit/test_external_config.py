@@ -16,6 +16,7 @@ from app.ai.external_config import (
     ExternalConfigOverrideError,
     assert_profile_compatible,
     detect_claude_settings_overrides,
+    setting_sources_for_profile,
 )
 
 pytestmark = pytest.mark.unit
@@ -115,12 +116,21 @@ class TestAssertProfileCompatible:
         fake_settings({'model': 'opus'})  # no env block
         assert_profile_compatible('deepseek')  # no raise
 
-    def test_non_default_profile_with_override_raises(self, fake_settings):
+    def test_non_default_profile_with_override_is_isolated(
+        self, fake_settings
+    ):
         fake_settings({'env': {'ANTHROPIC_BASE_URL': 'https://x.test'}})
-        with pytest.raises(ExternalConfigOverrideError) as excinfo:
-            assert_profile_compatible('deepseek')
-        assert excinfo.value.profile_id == 'deepseek'
-        assert 'ANTHROPIC_BASE_URL' in excinfo.value.overriding_keys
+        assert_profile_compatible('deepseek')  # no raise
+
+
+class TestSettingSourcesForProfile:
+    def test_default_keeps_user_settings(self):
+        assert setting_sources_for_profile('default') is None
+        assert setting_sources_for_profile(None) is None
+
+    def test_non_default_excludes_user_settings(self):
+        assert setting_sources_for_profile('deepseek') == 'project,local'
+        assert setting_sources_for_profile('kimi') == 'project,local'
 
 
 class TestUserMessage:
@@ -130,11 +140,9 @@ class TestUserMessage:
 
     def _err(self, fake_settings, env) -> ExternalConfigOverrideError:
         fake_settings({'env': env})
-        try:
-            assert_profile_compatible('deepseek')
-        except ExternalConfigOverrideError as e:
-            return e
-        raise AssertionError('expected ExternalConfigOverrideError')
+        return ExternalConfigOverrideError(
+            'deepseek', detect_claude_settings_overrides()
+        )
 
     def test_message_names_the_profile_and_keys(self, fake_settings):
         err = self._err(fake_settings, {'ANTHROPIC_BASE_URL': 'https://x'})

@@ -1,4 +1,4 @@
-"""Detect external config overrides on ``~/.claude/settings.json``.
+"""Isolate AI profiles from ``~/.claude/settings.json`` overrides.
 
 Tools like cc-switch (https://github.com/farion1231/cc-switch) write
 ``ANTHROPIC_*`` env entries into the user's ``~/.claude/settings.json``
@@ -14,21 +14,16 @@ mode must be passed back to the API``) regardless of which provider
 the user picks in our Settings UI — because the user's selection
 is being overridden silently.
 
-This module gives the backend a single, reusable predicate so the
-profile config page and the task runner both refuse to proceed with
-the same clear message:
+Non-default profiles launch Claude Code with
+``--setting-sources project,local``. That excludes the user settings source,
+so the profile's process environment is authoritative without changing or
+exposing the user's cc-switch configuration. The ``default`` profile keeps
+the normal setting sources so native Claude login and cc-switch continue to
+work exactly as before.
 
-- The profile router blocks the user from selecting a non-default
-  profile while a settings.json override is present (the override
-  would make the selection useless).
-- The task runner fails fast before launching the agent with the
-  same explanation when an override appears after the profile was
-  saved.
-
-The escape hatch is the ``default`` profile: it passes no
-``ANTHROPIC_*`` env so the external tool's settings.json fully owns
-provider routing, which is what the user is presumably trying to do
-by installing cc-switch in the first place.
+The detection/error types remain for parsing historical task errors and for
+diagnostics, but new profile creation and task launches no longer fail merely
+because the user has a global router configured.
 """
 
 import json
@@ -48,6 +43,24 @@ logger = logging.getLogger(__name__)
 # alone is the contract, and a static list would go stale every
 # time Anthropic adds a new env var.
 _OVERRIDE_PREFIX = 'ANTHROPIC_'
+
+# Keep project/local policy while excluding only the user settings source that
+# cc-switch writes. Credentials stay in the subprocess environment instead of
+# being serialized into a ``--settings`` command-line argument.
+ISOLATED_SETTING_SOURCES = 'project,local'
+
+
+def setting_sources_for_profile(profile_id: str | None) -> str | None:
+    """Return the Claude Code setting-source override for a profile.
+
+    The default profile deliberately inherits user settings so an existing
+    Claude login or cc-switch route remains usable. Every concrete provider
+    profile excludes user settings, making its injected endpoint/model/key
+    authoritative and safe to use concurrently with other profiles.
+    """
+    if not profile_id or profile_id == DEFAULT_PROFILE_ID:
+        return None
+    return ISOLATED_SETTING_SOURCES
 
 
 def claude_settings_path() -> Path:
@@ -154,16 +167,10 @@ class ExternalConfigOverrideError(RuntimeError):
 
 
 def assert_profile_compatible(profile_id: str | None) -> None:
-    """Raise ``ExternalConfigOverrideError`` if *profile_id* is
-    non-default AND ``~/.claude/settings.json`` overrides
-    ``ANTHROPIC_*``. No-op otherwise.
+    """Compatibility shim retained for existing launch call sites.
 
-    Called from the task runner (fail-fast before agent spawn) and
-    from the profile routes (block the user from picking a
-    non-default profile while overrides exist).
+    Non-default profiles are isolated at Claude Code process construction via
+    :func:`setting_sources_for_profile`, so user-level ``ANTHROPIC_*`` values
+    cannot override them. Default profiles intentionally retain user routing.
     """
-    if not profile_id or profile_id == DEFAULT_PROFILE_ID:
-        return
-    overriding = detect_claude_settings_overrides()
-    if overriding:
-        raise ExternalConfigOverrideError(profile_id, overriding)
+    return

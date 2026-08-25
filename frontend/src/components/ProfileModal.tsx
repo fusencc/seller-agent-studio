@@ -45,7 +45,8 @@ interface ProfileModalProps {
 // preset-filled noise the user rarely touches, so it lives collapsed.
 const BASE_URL_KEY = 'ANTHROPIC_BASE_URL'
 const MODEL_KEY = 'ANTHROPIC_MODEL'
-// Claude Code accepts either token env var; presets seed AUTH_TOKEN.
+// Claude Code accepts either token env var. Most presets seed AUTH_TOKEN;
+// Kimi Open Platform uses API_KEY so the local adapter receives x-api-key.
 const API_KEY_CANDIDATES = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY']
 // The per-tier model aliases a preset points at the flagship. When the
 // user switches the main model, every slot that mirrored the previous
@@ -240,9 +241,12 @@ function ProfileForm({
     setShowAdvanced(false)
     setNameEdited(false)
 
-    // Fill all env vars from preset + empty ANTHROPIC_AUTH_TOKEN row
+    // Fill all env vars from preset. Add the default token row only when the
+    // preset did not deliberately choose an API-key variable itself.
     const vars = Object.entries(preset.env).map(([k, v]) => ({ key: k, value: v }))
-    vars.push({ key: 'ANTHROPIC_AUTH_TOKEN', value: '' })
+    if (!vars.some(({ key }) => API_KEY_CANDIDATES.includes(key))) {
+      vars.push({ key: 'ANTHROPIC_AUTH_TOKEN', value: '' })
+    }
     setEnvVars(vars)
 
     // Auto-name "Provider - <default model label>".

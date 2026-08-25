@@ -48,6 +48,7 @@ from app.ai.claude_backend_utils import (
     resolve_claude_binary,
 )
 from app.ai.compaction import build_history_prompt, dump_history_file
+from app.ai.external_config import setting_sources_for_profile
 from app.ai.profiles import DEFAULT_PROFILE_ID, ProfileManager
 from app.auth import create_token
 from app.browser.bh_daemons import LEGACY_DAEMON_PATTERN, kill_bh_daemons
@@ -269,6 +270,10 @@ class AgentSession(
                 '--permission-prompt-tool',
                 'stdio',
             ]
+
+            setting_sources = setting_sources_for_profile(self.profile_id)
+            if setting_sources:
+                cmd.extend(['--setting-sources', setting_sources])
 
         ws_dir = self.task_dir or VIBE_SELLER_DIR
         if not mock_cli:
