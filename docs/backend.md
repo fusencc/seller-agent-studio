@@ -109,29 +109,32 @@ Request/response schemas in `app/schemas/`. Key conventions:
 - Response schemas use `Config.from_attributes = True` for ORM → schema conversion
 - Request schemas only include user-provided fields (IDs and timestamps are auto-generated)
 
-## External Config Detection (`ai/external_config.py`)
+## External Config Isolation (`ai/external_config.py`)
 
-Detects when an external tool (e.g. cc-switch — https://github.com/farion1231/cc-switch) has written `ANTHROPIC_*` env entries into `~/.claude/settings.json`. Claude Code applies those entries with **higher precedence than the subprocess env our agent passes at spawn time**, so without this guard, a user's AI-profile selection silently becomes a no-op and the agent runs against whatever endpoint the external tool configured.
+External tools such as cc-switch may write `ANTHROPIC_*` routing into `~/.claude/settings.json`. The default Claude profile intentionally retains the normal Claude Code setting sources and can therefore reuse that route or an existing Anthropic login. Non-default profiles add `--setting-sources project,local`, excluding only the user settings source so the selected profile's subprocess environment remains authoritative. This preserves project/local task policy, keeps credentials out of command-line arguments, and lets concurrent Kimi/DeepSeek/etc. tasks use independent routes without changing global configuration.
 
 | Symbol | Purpose |
 |---|---|
 | `detect_claude_settings_overrides()` | Returns the sorted list of `ANTHROPIC_*` keys present in `settings.json`'s `env` block. Prefix-match (no hardcoded enumeration) so a future Anthropic env var is caught automatically. |
-| `assert_profile_compatible(profile_id)` | Raises `ExternalConfigOverrideError` if `profile_id` is non-default *and* the env block has any `ANTHROPIC_*` keys. No-op for the default profile (the documented escape hatch — lets the external tool fully own routing). |
-| `ExternalConfigOverrideError.to_api_detail()` | Structured `HTTPException.detail` payload (`code`, `profile_id`, `overriding_keys`, `settings_path`, `clear_command`, English-fallback `message`). The frontend renders this in the user's locale via `errors.externalConfigOverride.*` i18n keys (see `frontend/src/components/ExternalConfigOverrideModal.tsx` and `ExternalConfigOverrideErrorCard.tsx`). |
+| `setting_sources_for_profile(profile_id)` | Returns `None` for the default profile and `project,local` for concrete provider profiles. Both task Agent and workspace-assistant launch paths use it. |
+| `assert_profile_compatible(profile_id)` | Backward-compatible no-op retained at existing call sites; isolation at process construction now makes non-default profiles compatible with user-level routing. |
+| `ExternalConfigOverrideError.to_api_detail()` | Retained so historical task errors remain parseable by older/newer frontends. New isolated launches do not emit it merely because cc-switch is configured. |
 
 ### Wired into
 
-- `routers/profiles.py` — POST `/api/profiles`, PUT `/api/profiles/{id}`, PATCH `/api/profiles/{id}/set-default` all return HTTP 409 with the structured detail when a non-default profile is selected while overrides exist.
-- `task_runner_auto.auto_run_task` — fails the task fast with `error_category='external_config_override'` and the JSON-encoded detail in `task.error` *before* the agent is spawned. The frontend's `ExternalConfigOverrideErrorCard` parses the JSON and renders the localized template on the failed-task panel.
+- `ai/claude_backend.py` — task Agent sessions exclude user settings for every non-default profile.
+- `ai/workspace_assistant.py` — the knowledge workspace assistant follows the same profile isolation rule.
+- `routers/profiles.py` and task-runner call sites keep the compatibility shim, so no API contract or historical error parsing needs a migration.
 
 ### Test surface
 
-- `tests/unit/test_external_config.py` — detection across no-settings / no-env / malformed JSON / non-`ANTHROPIC` keys / single + multiple overrides; default-profile escape hatch; load-bearing pieces of the user message; future-key prefix-match.
-- `tests/workflow/test_wf_external_config_override.py` — end-to-end across the profile router (409) and the task runner (fail-fast).
+- `tests/unit/test_external_config.py` — detection plus default/non-default setting-source selection.
+- `tests/unit/test_mcp_isolation.py` and `tests/unit/test_workspace_profile_isolation.py` — command construction for task Agent and workspace assistant.
+- `tests/workflow/test_wf_external_config_override.py` — profile CRUD and task execution remain available when user-level routing exists.
 
 ## Profile Endpoint Validation (`ai/profile_validation.py`)
 
-Every non-`default` profile routes the agent through an Anthropic-compatible endpoint declared entirely in the profile's `env` (`ANTHROPIC_BASE_URL` + a token + `ANTHROPIC_MODEL`). Nothing used to check that those three actually work together, so a typo'd base URL, a wrong/expired key, or a model id the provider has since retired all saved cleanly and only surfaced later as an opaque agent error. This module lets the config page probe the config on save.
+Every non-`default` profile routes the agent through an Anthropic Messages endpoint declared in the profile's `env` (`ANTHROPIC_BASE_URL` + a token + `ANTHROPIC_MODEL`). Most providers expose that protocol directly. Kimi Open Platform exposes OpenAI Chat Completions only, so its base URL is the loopback adapter in `routers/kimi_openai.py`; `ai/openai_anthropic_adapter.py` translates requests and responses before forwarding to Moonshot. Nothing used to check that those values actually work together, so a typo'd base URL, a wrong/expired key, or a retired model all saved cleanly and only surfaced later as an opaque agent error. This module lets the config page probe the complete route on save.
 
 `validate_profile_env(env, *, client=None)` (async) makes one minimal `/v1/messages` request against the profile's own endpoint and returns a `ProfileValidationResult`:
 
@@ -157,9 +160,18 @@ Design notes:
 
 `PROVIDER_PRESETS` holds the per-provider env template (base URL, timeouts, per-tier model aliases). `PROVIDER_MODELS` holds the config UI's model dropdown per provider — each option is `{id, label, context?, vision?}`; the first entry is the default and must equal the preset's `ANTHROPIC_MODEL` (pinned by a test). `get_provider_presets()` merges the two for the UI. Both are convenience shortlists (the UI also offers free-text "Custom"), and every choice is endpoint-validated on save, so a stale entry is caught rather than silently breaking a run.
 
+Profile env keys ending in `_API_KEY`, `_AUTH_TOKEN`, `_ACCESS_TOKEN`, `_SECRET`, or `_PASSWORD` are Fernet-encrypted before `profiles.json` is written. The key is derived from the installation's owner-only `JWT_SECRET`; `profiles.json` itself is forced to mode `0600`. `ProfileManager.load()` decrypts only into server memory and automatically migrates legacy plaintext secret values on first load. Non-secret routing/model values remain readable for diagnostics.
+
 A preset may also carry `group` + `variant`: presets sharing a `group` (e.g. `Alibaba Cloud` → Pay-as-you-go China/International, Coding Plan, Token Plan; `GLM` → China/International) collapse into one top-level button in the picker that reveals a variant sub-row, instead of cluttering the flat list.
 
-`vision` is **verified, not casually web-sourced**. Where an account key exists it is **live-probed**: each id was sent a 64×64 solid-red **and** solid-blue image and had to name both correctly, three times. Results: `qwen3.7-plus` / `qwen3.6-flash` / the Qwen-VL series read images → vision; `qwen3.x-max` (400s on images), DeepSeek (returns empty), and MiniMax (replies "I cannot see images" / wrong color) → text-only. Where no key exists, the label is set only from **first-party evidence**: **Kimi** `k3` → vision (Moonshot's official vision guide lists it, cross-checked via context7; the coding endpoint carries images per Kimi Code's changelog — doc-verified, not live); **GLM** `glm-5.2/4.7/4.5-air` → text-only (GLM's vision is the separate `glm-4.5v`/`glm-4v` line). `context` is doc-sourced (a 1M window isn't practical to probe). Add a key for a doc-verified provider and re-run the probe to upgrade it to live-verified.
+`vision` is **verified, not casually web-sourced**. Where an account key exists it is **live-probed**: each id is sent small red and blue images and must identify both. Results: `qwen3.7-plus` / `qwen3.6-flash` / the Qwen-VL series read images → vision; `qwen3.x-max` (400s on images), DeepSeek (returns empty), and MiniMax (replies "I cannot see images" / wrong color) → text-only. **Kimi** `kimi-k3` is available from the Open Platform key and its OpenAI endpoint accepts multimodal message blocks through the adapter; **GLM** `glm-5.2/4.7/4.5-air` remains text-only (vision is the separate `glm-4.5v`/`glm-4v` line). `context` is doc-sourced because a full 1M-window probe is impractical.
+
+### Kimi Open Platform adapter
+
+- `routers/kimi_openai.py` exposes only `/api/kimi-openai/v1/messages` and rejects non-loopback clients. The Moonshot key is accepted from Claude Code's `x-api-key` header and forwarded only as `Authorization: Bearer`; it is never logged.
+- `ai/openai_anthropic_adapter.py` converts Anthropic system/message/image/tool blocks to OpenAI Chat Completions, and converts normal or SSE responses back to Anthropic message events.
+- Kimi K3's fixed sampling policy is respected by dropping Claude-specific temperature/top-p knobs. Anthropic `tool_choice=any` maps to `auto`, because Kimi Open Platform does not support OpenAI `required`.
+- Existing profiles pointing at the retired Kimi Code preset are migrated once to the loopback base URL, `kimi-k3`, and `ANTHROPIC_API_KEY`; their secret remains encrypted at rest.
 
 ### Test surface
 

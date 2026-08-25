@@ -171,3 +171,38 @@ class TestMcpCommandIsolation:
         assert mcp_json.exists()
         data = json.loads(mcp_json.read_text())
         assert data == {'mcpServers': {}}
+
+
+class TestProfileSettingSourceIsolation:
+    """Provider profiles must not inherit cc-switch user routing."""
+
+    @pytest.mark.asyncio
+    async def test_default_profile_keeps_normal_setting_sources(
+        self, tmp_path, monkeypatch
+    ):
+        captured_cmd = _apply_common_mocks(monkeypatch, tmp_path)
+        session = AgentSession(
+            task_id='test-default-settings',
+            prompt='test',
+            profile_id='default',
+            task_dir=tmp_path,
+        )
+        await session.start()
+
+        assert '--setting-sources' not in captured_cmd
+
+    @pytest.mark.asyncio
+    async def test_provider_profile_excludes_user_setting_source(
+        self, tmp_path, monkeypatch
+    ):
+        captured_cmd = _apply_common_mocks(monkeypatch, tmp_path)
+        session = AgentSession(
+            task_id='test-provider-settings',
+            prompt='test',
+            profile_id='deepseek',
+            task_dir=tmp_path,
+        )
+        await session.start()
+
+        idx = captured_cmd.index('--setting-sources')
+        assert captured_cmd[idx + 1] == 'project,local'

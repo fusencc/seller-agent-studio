@@ -1,17 +1,7 @@
-"""Workflow tests for the cc-switch / external-config-override guard.
+"""Workflow tests for profile isolation from cc-switch user settings.
 
-Covers the two surfaces that share ``assert_profile_compatible``:
-
-1. Profile router rejects non-default profile selection (create /
-   update / set-default) with HTTP 409 + the actionable message.
-2. Task runner fails fast in ``auto_run_task`` — task transitions
-   to FAILED with ``error_category='external_config_override'``
-   *before* the agent is ever spawned, and the user-facing error
-   includes the clear command + the "quit cc-switch" instruction.
-
-Both paths must surface the same message so the user sees
-identical guidance whether they hit it in the Settings UI or via
-a failed task card.
+Non-default profiles launch Claude Code without the user settings source, so
+global ``ANTHROPIC_*`` routing must not block profile CRUD or task execution.
 """
 
 import json
@@ -54,11 +44,10 @@ def claude_settings_clean(monkeypatch, tmp_path):
     return path
 
 
-class TestProfileRouterBlocksNonDefaultUnderOverride:
-    """The profile config page surfaces the override conflict at
-    the moment the user tries to commit a non-default profile."""
+class TestProfileRouterAllowsNonDefaultUnderOverride:
+    """Profile CRUD is safe because runtime routing is isolated."""
 
-    async def test_create_non_default_profile_returns_409(
+    async def test_create_non_default_profile_succeeds(
         self, admin_client, claude_settings_with_override
     ):
         r = await admin_client.post(
@@ -71,41 +60,12 @@ class TestProfileRouterBlocksNonDefaultUnderOverride:
                 },
             },
         )
-        assert r.status_code == 409, r.text
-        detail = r.json()['detail']
-        # The structured payload carries everything the frontend
-        # needs to render an i18n message in the user's locale —
-        # no English string in the wire format.
-        assert detail['code'] == 'external_config_override'
-        assert detail['profile_id'] == 'deepseek'
-        assert 'ANTHROPIC_BASE_URL' in detail['overriding_keys']
-        assert detail['settings_path'].endswith('settings.json')
-        # The copy-paste cleanup command iterates by ``ANTHROPIC_*``
-        # prefix so it works for any current or future key without
-        # shell-escaping the names. Verify the prefix-iteration form,
-        # not specific names.
-        assert 'python3 -c' in detail['clear_command']
-        assert "startswith('ANTHROPIC_')" in detail['clear_command']
-        # The English ``message`` field is kept as a fallback for
-        # non-i18n consumers (logs, task.error).
-        assert isinstance(detail['message'], str) and detail['message']
+        assert r.status_code == 200, r.text
+        assert r.json()['id'] == 'deepseek'
 
-    async def test_set_default_non_default_profile_returns_409(
+    async def test_set_default_non_default_profile_succeeds(
         self, admin_client, claude_settings_with_override
     ):
-        # ``default`` profile always exists and is allowed
-        # — first set-default succeeds, no override is checked.
-        r = await admin_client.patch('/api/profiles/default/set-default')
-        assert r.status_code == 200
-
-        # But trying to set a non-default profile as default while
-        # override is present → 409.
-        # First create the profile via a temporarily-clean settings.
-        # (Then we re-poison settings.json before set-default.)
-        # Simpler: create the profile by bypassing the route directly
-        # via ProfileManager — that exercises only the set-default
-        # path's check.
-
         ProfileManager.create_profile(
             profile_id='custom-deepseek',
             name='Custom DeepSeek',
@@ -114,7 +74,8 @@ class TestProfileRouterBlocksNonDefaultUnderOverride:
         r = await admin_client.patch(
             '/api/profiles/custom-deepseek/set-default'
         )
-        assert r.status_code == 409, r.text
+        assert r.status_code == 200, r.text
+        assert r.json()['default_profile_id'] == 'custom-deepseek'
 
     async def test_default_profile_always_allowed(
         self, admin_client, claude_settings_with_override
@@ -148,13 +109,10 @@ class TestProfileRouterAllowsWhenNoOverride:
         assert r.json()['id'] == 'deepseek-clean'
 
 
-class TestTaskFailsFastUnderOverride:
-    """The task runner must abort *before* spawning the agent —
-    the user sees a structured failure with the same actionable
-    message, not an opaque API error from whatever endpoint
-    cc-switch routed them to."""
+class TestTaskRunsUnderOverride:
+    """A global route does not block an isolated provider task."""
 
-    async def test_task_aborts_with_external_config_override_category(
+    async def test_non_default_profile_task_completes(
         self, admin_client, claude_settings_with_override, install_fake_agent
     ):
         # Pre-create the conflicting profile via ProfileManager so
@@ -186,23 +144,9 @@ class TestTaskFailsFastUnderOverride:
         assert r.status_code == 200
         task_id = r.json()['id']
 
-        data = await wait_for_task(admin_client, task_id, target='failed')
-        assert data['status'] == 'failed'
-        # Debug: surface the actual error/category so a regression
-        # tells us which fail-path fired.
-        assert data['error_category'] == 'external_config_override', (
-            f'error_category={data["error_category"]!r} '
-            f'error={data.get("error")!r}'
-        )
-        # task.error is JSON-encoded so the frontend can render it
-        # in the user's locale; non-i18n consumers still get the
-        # English ``message`` field by parsing the JSON.
-        payload = json.loads(data['error'])
-        assert payload['code'] == 'external_config_override'
-        assert payload['profile_id'] == 'task-deepseek'
-        assert 'ANTHROPIC_BASE_URL' in payload['overriding_keys']
-        assert 'python3 -c' in payload['clear_command']
-        assert isinstance(payload['message'], str) and payload['message']
+        data = await wait_for_task(admin_client, task_id)
+        assert data['status'] == 'completed'
+        assert data['error_category'] is None
 
     async def test_task_runs_when_default_profile_even_under_override(
         self, admin_client, claude_settings_with_override, install_fake_agent

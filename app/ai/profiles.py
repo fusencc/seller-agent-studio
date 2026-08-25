@@ -1,15 +1,32 @@
 """AI Profile management for chat-level agent switching."""
 
+import copy
 import json
+import logging
 import os
 
-from app.config import AI_BOT_ROLE, DEFAULT_USER_ID
+from cryptography.fernet import InvalidToken
+
+from app.config import AI_BOT_ROLE, BACKEND_PORT, DEFAULT_USER_ID
 from app.models.user import User
+from app.utils.crypto import decrypt_password, encrypt_password
 from app.workspace.manager import VIBE_SELLER_DIR
+
+logger = logging.getLogger(__name__)
 
 PROFILES_PATH = VIBE_SELLER_DIR / 'profiles.json'
 
 DEFAULT_PROFILE_ID = 'default'
+
+_ENCRYPTED_SECRET_PREFIX = 'fernet:v1:'
+_SECRET_ENV_SUFFIXES = (
+    '_API_KEY',
+    '_AUTH_TOKEN',
+    '_ACCESS_TOKEN',
+    '_SECRET',
+    '_PASSWORD',
+)
+_LEGACY_KIMI_CODE_BASE = 'https://api.kimi.com/coding/'
 
 DEFAULT_PROFILES = {
     'profiles': {
@@ -24,27 +41,29 @@ DEFAULT_PROFILES = {
 
 # Hardcoded provider presets — everything except the API key
 PROVIDER_PRESETS = {
-    # Kimi K3 (launched 2026-07-16, 1M context). The ``[1m]`` suffix
-    # selects the 1M-context variant and is a Claude-Code-env-var-only
-    # convention (bare ``k3`` is the 256K form); Moonshot's docs state
-    # this explicitly. Kimi does not distinguish a small/fast tier, so
-    # every model slot uses the same id.
-    # https://www.kimi.com/code/docs/en/third-party-tools/other-coding-agents.html
+    # Kimi Open Platform exposes OpenAI Chat Completions only. Claude Code
+    # talks to the loopback adapter, which forwards to api.moonshot.cn with
+    # this Open Platform key. DeepSeek and every Anthropic-compatible preset
+    # continue to bypass the adapter.
+    # https://platform.kimi.com/docs/api/overview
     'kimi': {
-        'name': 'Kimi',
-        'description': 'Kimi K3 (1M context) via Moonshot',
+        'name': 'Kimi Open Platform',
+        'description': 'Kimi K3 via Kimi Open Platform (pay-as-you-go)',
         'load_global_mcp': False,
         'env': {
-            'ANTHROPIC_BASE_URL': 'https://api.kimi.com/coding/',
+            'ANTHROPIC_BASE_URL': (
+                f'http://127.0.0.1:{BACKEND_PORT}/api/kimi-openai'
+            ),
+            'ANTHROPIC_API_KEY': '',
             'API_TIMEOUT_MS': '3000000',
             'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC': '1',
             'ENABLE_TOOL_SEARCH': 'False',
-            'ANTHROPIC_MODEL': 'k3[1m]',
-            'ANTHROPIC_SMALL_FAST_MODEL': 'k3[1m]',
-            'ANTHROPIC_DEFAULT_OPUS_MODEL': 'k3[1m]',
-            'ANTHROPIC_DEFAULT_SONNET_MODEL': 'k3[1m]',
-            'ANTHROPIC_DEFAULT_HAIKU_MODEL': 'k3[1m]',
-            'CLAUDE_CODE_SUBAGENT_MODEL': 'k3[1m]',
+            'ANTHROPIC_MODEL': 'kimi-k3',
+            'ANTHROPIC_SMALL_FAST_MODEL': 'kimi-k3',
+            'ANTHROPIC_DEFAULT_OPUS_MODEL': 'kimi-k3',
+            'ANTHROPIC_DEFAULT_SONNET_MODEL': 'kimi-k3',
+            'ANTHROPIC_DEFAULT_HAIKU_MODEL': 'kimi-k3',
+            'CLAUDE_CODE_SUBAGENT_MODEL': 'kimi-k3',
         },
     },
     # MiniMax-M3 with the ``[1m]`` suffix per MiniMax's Claude Code doc
@@ -282,29 +301,13 @@ PROVIDER_MODELS = {
     # (no badge) rather than guessed. context is doc-sourced (not
     # practical to probe a 1M window).
     #
-    # Kimi coding endpoint only accepts the short-form ids below; older
-    # kimi-k2.5 etc. live on api.moonshot.ai and 400 here.
-    # Vision: K3 (and the K2.7-code aliases) are natively multimodal per
-    # Moonshot's official vision guide (platform.kimi.ai/docs/guide/
-    # use-kimi-vision-model), cross-checked via context7. Doc-verified,
-    # NOT live-probed (no key); the coding endpoint carries images per
-    # Kimi Code's own changelog. Give me a Kimi key to confirm live.
+    # Kimi Open Platform model ids. The user's key was live-probed against
+    # ``/v1/models`` and a minimal ``kimi-k3`` completion on 2026-08-25.
     'kimi': [
         {
-            'id': 'k3[1m]',
-            'label': 'K3 (1M context)',
+            'id': 'kimi-k3',
+            'label': 'Kimi K3',
             'context': '1M',
-            'vision': True,
-        },
-        {'id': 'k3', 'label': 'K3 (256K)', 'context': '256K', 'vision': True},
-        {
-            'id': 'kimi-for-coding',
-            'label': 'Kimi for Coding',
-            'vision': True,
-        },
-        {
-            'id': 'kimi-for-coding-highspeed',
-            'label': 'Kimi for Coding — high-speed',
             'vision': True,
         },
     ],
@@ -510,6 +513,71 @@ PROVIDER_MODELS = {
 }
 
 
+def _is_secret_env_key(key: str) -> bool:
+    """Return whether an env key should be encrypted at rest."""
+    return key.upper().endswith(_SECRET_ENV_SUFFIXES)
+
+
+def _profiles_for_storage(profiles: dict) -> dict:
+    """Return a copy whose secret env values are Fernet-encrypted."""
+    stored = copy.deepcopy(profiles)
+    for profile in stored.get('profiles', {}).values():
+        env = profile.get('env') or {}
+        if not isinstance(env, dict):
+            continue
+        for key, value in env.items():
+            if (
+                _is_secret_env_key(key)
+                and isinstance(value, str)
+                and value
+                and not value.startswith(_ENCRYPTED_SECRET_PREFIX)
+            ):
+                env[key] = _ENCRYPTED_SECRET_PREFIX + encrypt_password(value)
+    return stored
+
+
+def _profiles_for_runtime(profiles: dict) -> tuple[dict, bool]:
+    """Return decrypted profiles and whether plaintext secrets need migration."""
+    runtime = copy.deepcopy(profiles)
+    needs_migration = False
+    for profile in runtime.get('profiles', {}).values():
+        env = profile.get('env') or {}
+        if not isinstance(env, dict):
+            continue
+        for key, value in env.items():
+            if not _is_secret_env_key(key) or not isinstance(value, str):
+                continue
+            if value.startswith(_ENCRYPTED_SECRET_PREFIX):
+                encrypted = value[len(_ENCRYPTED_SECRET_PREFIX) :]
+                try:
+                    env[key] = decrypt_password(encrypted)
+                except InvalidToken as exc:
+                    raise ValueError(
+                        f'Cannot decrypt secret for profile env key {key}'
+                    ) from exc
+            elif value:
+                needs_migration = True
+    return runtime, needs_migration or _migrate_legacy_kimi_profiles(runtime)
+
+
+def _migrate_legacy_kimi_profiles(profiles: dict) -> bool:
+    """Move saved Kimi Code profiles to the Open Platform adapter."""
+    changed = False
+    target_env = PROVIDER_PRESETS['kimi']['env']
+    for profile in profiles.get('profiles', {}).values():
+        env = profile.get('env') or {}
+        if env.get('ANTHROPIC_BASE_URL') != _LEGACY_KIMI_CODE_BASE:
+            continue
+        api_key = env.get('ANTHROPIC_API_KEY') or env.get(
+            'ANTHROPIC_AUTH_TOKEN', ''
+        )
+        env.clear()
+        env.update(target_env)
+        env['ANTHROPIC_API_KEY'] = api_key
+        changed = True
+    return changed
+
+
 class ProfileManager:
     """Manage AI agent profiles stored in profiles.json."""
 
@@ -518,15 +586,28 @@ class ProfileManager:
         """Load profiles from disk or create defaults."""
         if PROFILES_PATH.exists():
             with open(PROFILES_PATH, 'r') as f:
-                return json.load(f)
+                stored = json.load(f)
+            try:
+                PROFILES_PATH.chmod(0o600)
+            except OSError:
+                logger.warning('Failed to restrict %s permissions', PROFILES_PATH)
+            runtime, needs_migration = _profiles_for_runtime(stored)
+            if needs_migration:
+                ProfileManager.save(runtime)
+            return runtime
         return DEFAULT_PROFILES.copy()
 
     @staticmethod
     def save(profiles: dict) -> None:
-        """Save profiles to disk."""
+        """Save profiles with secrets encrypted and owner-only permissions."""
         PROFILES_PATH.parent.mkdir(parents=True, exist_ok=True)
+        stored = _profiles_for_storage(profiles)
         with open(PROFILES_PATH, 'w') as f:
-            json.dump(profiles, f, indent=2)
+            json.dump(stored, f, indent=2)
+        try:
+            PROFILES_PATH.chmod(0o600)
+        except OSError:
+            logger.warning('Failed to restrict %s permissions', PROFILES_PATH)
 
     @staticmethod
     def get_profile(profile_id: str) -> dict | None:

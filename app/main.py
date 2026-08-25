@@ -49,6 +49,7 @@ from app.routers.dida365_oauth import (
 from app.routers.email_accounts import router as email_accounts_router
 from app.routers.email_polling import router as email_polling_router
 from app.routers.events import router as events_router
+from app.routers.kimi_openai import router as kimi_openai_router
 from app.routers.profiles import router as profiles_router
 from app.routers.schedules import router as schedules_router
 from app.routers.screenshots import router as screenshots_router
@@ -304,6 +305,7 @@ app.include_router(ziniao_accounts_router)
 app.include_router(email_accounts_router)
 app.include_router(email_polling_router)
 app.include_router(profiles_router)
+app.include_router(kimi_openai_router)
 app.include_router(dida365_oauth_router)
 app.include_router(ws_assistant_router)
 app.include_router(wecom_bots_router)

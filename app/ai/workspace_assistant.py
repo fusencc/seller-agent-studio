@@ -11,6 +11,7 @@ import json
 import logging
 
 from app.ai.claude_backend import AgentSession
+from app.ai.external_config import setting_sources_for_profile
 from app.ai.profiles import DEFAULT_PROFILE_ID, ProfileManager
 from app.events.bus import event_bus
 from app.platform import prepend_to_path, venv_bin_dir
@@ -196,6 +197,10 @@ class WorkspaceAgentSession(AgentSession):
             '--permission-prompt-tool',
             'stdio',
         ]
+
+        setting_sources = setting_sources_for_profile(self.profile_id)
+        if setting_sources:
+            cmd.extend(['--setting-sources', setting_sources])
 
         ws_dir = VIBE_SELLER_DIR
         if ws_dir.exists():

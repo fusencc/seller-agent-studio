@@ -98,7 +98,7 @@ class ProfileValidationResult:
 def _probe_url(base_url: str) -> str:
     """Join a profile base URL to the messages endpoint the way the
     Anthropic SDK does — a single ``/v1/messages`` suffix, tolerant of a
-    trailing slash on the base (e.g. Kimi's ``.../coding/``)."""
+    trailing slash on the base."""
     return base_url.rstrip('/') + '/v1/messages'
 
 
